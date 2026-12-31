@@ -1,41 +1,83 @@
 <!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Admin</title>
-<style>body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:900px;margin:24px auto;padding:0 16px}
-.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin-bottom:12px}
-input,button{padding:8px;margin:4px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3}
-button{background:#238636;color:#fff;border:none;cursor:pointer}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #30363d;padding:6px;text-align:left}
-.err{color:#f85149}.ok{color:#3fb950}</style></head>
-<body><h2>GlenTech Pay — Admin</h2>
-<div id="login" class="card"><h3>Login</h3><input id="pw" type="password" placeholder="Admin password"><button onclick="login()">Login</button><div id="lmsg"></div></div>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar"><div class="container topbar-inner">
+  <a class="brand" href="/"><span class="brand-dot"></span>GlenTech Pay</a>
+  <nav class="nav">
+    <a href="/docs.html">Docs</a>
+    <a href="/playground.html">Playground</a>
+    <a href="/admin.html" class="active">Admin</a>
+  </nav>
+</div></header>
+<div class="container" style="padding-top:24px">
+<div id="login" class="card" style="max-width:380px;margin:40px auto">
+  <h2>Sign in</h2>
+  <label>Admin password</label>
+  <input id="pw" type="password">
+  <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="login()">Login</button>
+  <div id="lmsg"></div>
+</div>
 <div id="panel" style="display:none">
-<div class="card"><h3>API Keys</h3><input id="kname" placeholder="Key name"><button onclick="createKey()">Create Key</button><div id="kmsg"></div><div id="keys"></div></div>
-<div class="card"><h3>Transactions</h3><div id="txs"></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <h1 style="font-size:20px;font-weight:600">Dashboard</h1>
+    <button class="btn btn-sm" onclick="logout()">Sign out</button>
+  </div>
+  <div class="features" style="margin-bottom:16px">
+    <div class="card" style="text-align:center"><div id="c-keys" style="font-size:24px;font-weight:600">—</div><div class="muted">API keys</div></div>
+    <div class="card" style="text-align:center"><div id="c-total" style="font-size:24px;font-weight:600">—</div><div class="muted">Total transactions</div></div>
+    <div class="card" style="text-align:center"><div id="c-ok" style="font-size:24px;font-weight:600;color:var(--green)">—</div><div class="muted">Completed</div></div>
+    <div class="card" style="text-align:center"><div id="c-pending" style="font-size:24px;font-weight:600;color:var(--amber)">—</div><div class="muted">Pending</div></div>
+    <div class="card" style="text-align:center"><div id="c-failed" style="font-size:24px;font-weight:600;color:var(--red)">—</div><div class="muted">Failed</div></div>
+  </div>
+  <div class="card">
+    <h2>API Keys</h2>
+    <div class="form-row"><input id="kname" placeholder="Key name"><button class="btn btn-primary" onclick="createKey()">Create Key</button></div>
+    <div id="kmsg"></div>
+    <div id="keys"></div>
+  </div>
+  <div class="card">
+    <h2>Transactions</h2>
+    <div id="txs"></div>
+  </div>
+</div>
 </div>
 <script>
 async function login(){
   const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
   const d=await r.json();
-  if(!r.ok){document.getElementById('lmsg').innerHTML='<span class="err">'+d.error+'</span>';return}
+  if(!r.ok){document.getElementById('lmsg').innerHTML='<div class="err">'+d.error+'</div>';return}
   document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';load();
 }
+function logout(){document.cookie='gtp_admin=; Max-Age=0; Path=/';location.reload();}
 async function load(){
-  const r=await fetch('/api/admin/keys');const d=await r.json();
-  document.getElementById('keys').innerHTML='<table><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Revoked</th><th></th></tr>'+
-    (d.keys||[]).map(k=>'<tr><td>'+k.name+'</td><td>'+k.key_prefix+'</td><td>'+k.created_at+'</td><td>'+(k.revoked_at||'—')+'</td><td>'+(k.revoked_at?'':'<button onclick="revoke('+k.id+')">Revoke</button>')+'</td></tr>').join('')+'</table>';
-  const t=await fetch('/api/v1/transactions?limit=20');const td=await t.json();
-  document.getElementById('txs').innerHTML='<table><tr><th>Ref</th><th>Phone</th><th>KES</th><th>Status</th><th>Receipt</th></tr>'+
-    (td.transactions||[]).map(x=>'<tr><td>'+x.reference+'</td><td>'+x.phone+'</td><td>'+x.amount_ksh+'</td><td>'+x.status+'</td><td>'+(x.mpesa_receipt||'—')+'</td></tr>').join('')+'</table>';
+  const kr=await fetch('/api/admin/keys');const kd=await kr.json();
+  const keys=kd.keys||[];
+  document.getElementById('c-keys').textContent=keys.length;
+  document.getElementById('keys').innerHTML=keys.length?
+    '<table><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Status</th><th></th></tr>'+
+    keys.map(k=>'<tr><td>'+k.name+'</td><td><code>'+k.key_prefix+'</code></td><td>'+k.created_at+'</td><td>'+(k.revoked_at?'<span class="badge badge-revoked">revoked</span>':'<span class="badge badge-active">active</span>')+'</td><td>'+(k.revoked_at?'':'<button class="btn btn-sm btn-danger" onclick="revoke('+k.id+')">Revoke</button>')+'</td></tr>').join('')+'</table>'
+    :'<div class="empty">No API keys yet.</div>';
+  const tr=await fetch('/api/v1/transactions?limit=20');const td=await tr.json();
+  const txs=td.transactions||[];
+  document.getElementById('c-total').textContent=txs.length;
+  document.getElementById('c-ok').textContent=txs.filter(x=>x.status==='completed').length;
+  document.getElementById('c-pending').textContent=txs.filter(x=>x.status==='pending').length;
+  document.getElementById('c-failed').textContent=txs.filter(x=>x.status==='failed'||x.status==='cancelled').length;
+  document.getElementById('txs').innerHTML=txs.length?
+    '<table><tr><th>Ref</th><th>Phone</th><th>KES</th><th>Status</th><th>Receipt</th></tr>'+
+    txs.map(x=>'<tr><td>'+x.reference+'</td><td>'+x.phone+'</td><td>'+x.amount_ksh+'</td><td><span class="badge badge-'+(x.status||'pending')+'">'+x.status+'</span></td><td>'+(x.mpesa_receipt||'—')+'</td></tr>').join('')+'</table>'
+    :'<div class="empty">No transactions yet.</div>';
 }
 async function createKey(){
   const r=await fetch('/api/admin/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('kname').value})});
   const d=await r.json();
-  if(!r.ok){document.getElementById('kmsg').innerHTML='<span class="err">'+d.error+'</span>';return}
-  document.getElementById('kmsg').innerHTML='<span class="ok">Key (shown once): <code>'+d.key+'</code></span>';
-  load();
+  if(!r.ok){document.getElementById('kmsg').innerHTML='<div class="err">'+d.error+'</div>';return}
+  document.getElementById('kmsg').innerHTML='<div class="ok">Key created (shown once): <code>'+d.key+'</code></div>';
+  document.getElementById('kname').value='';load();
 }
 async function revoke(id){
   await fetch('/api/admin/keys/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
   load();
 }
-</script></body></html>
+</script>
+</body></html>
