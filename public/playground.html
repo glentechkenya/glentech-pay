@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — API Playground</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar"><div class="container topbar-inner">
+  <a class="brand" href="/"><span class="brand-dot"></span>GlenTech Pay</a>
+  <nav class="nav">
+    <a href="/docs.html">Documentation</a>
+    <a href="/playground.html" class="active">Playground</a>
+    <a href="/admin.html">Admin</a>
+  </nav>
+</div></header>
+<div class="container" style="padding-top:24px">
+  <h1 style="font-size:20px;font-weight:600;margin-bottom:16px">API Playground</h1>
+  <div class="pg-grid">
+    <div>
+      <div class="pg-endpoints" id="endpoints"></div>
+      <div class="card" style="margin-top:12px">
+        <label>X-API-Key</label>
+        <input id="key" placeholder="gtp_..." autocomplete="off">
+        <p class="muted" style="font-size:11px;margin-top:4px">Stored in this browser session only. Never sent anywhere except your own API.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="form-row">
+          <input id="method" style="max-width:80px" readonly>
+          <input id="url" readonly>
+        </div>
+        <label>Request body (JSON)</label>
+        <textarea id="body" rows="6" style="font-family:ui-monospace,monospace"></textarea>
+        <button class="btn btn-primary" style="margin-top:8px" id="send" onclick="send()">Send Request</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h2 style="margin:0">Response</h2>
+          <div><button class="btn btn-sm" onclick="copyResp()">Copy</button> <button class="btn btn-sm" onclick="clearResp()">Clear</button></div>
+        </div>
+        <div id="resp" class="console">No request sent yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="confirmModal"><div class="modal">
+  <h2>Confirm real payment</h2>
+  <p class="muted" id="confirmText"></p>
+  <div style="display:flex;gap:8px;margin-top:16px">
+    <button class="btn" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="confirmSend()">Confirm real payment</button>
+  </div>
+</div></div>
+<script>
+const ENDPOINTS=[
+  {method:'POST',path:'/api/v1/stkpush',body:'{\n  "phone": "254708374149",\n  "amount": 1,\n  "reference": "TEST001"\n}'},
+  {method:'POST',path:'/api/v1/status',body:'{\n  "checkout_request_id": "ws_CO_..."\n}'},
+  {method:'GET',path:'/api/v1/transactions?limit=20',body:''}
+];
+let current=0,pending=null;
+function render(){
+  document.getElementById('endpoints').innerHTML=ENDPOINTS.map((e,i)=>
+    '<div class="pg-endpoint'+(i===current?' active':'')+'" onclick="select('+i+')"><span class="method method-'+e.method.toLowerCase()+'">'+e.method+'</span><span>'+e.path+'</span></div>'
+  ).join('');
+  document.getElementById('method').value=ENDPOINTS[current].method;
+  document.getElementById('url').value=location.origin+ENDPOINTS[current].path;
+  document.getElementById('body').value=ENDPOINTS[current].body;
+}
+function select(i){current=i;render()}
+function clearResp(){document.getElementById('resp').textContent='No request sent yet.'}
+function copyResp(){navigator.clipboard.writeText(document.getElementById('resp').textContent)}
+function closeModal(){document.getElementById('confirmModal').classList.remove('open')}
+function confirmSend(){closeModal();doSend(pending)}
+async function send(){
+  const e=ENDPOINTS[current];
+  if(e.path==='/api/v1/stkpush'){
+    let body;try{body=JSON.parse(document.getElementById('body').value)}catch(x){document.getElementById('resp').textContent='Invalid JSON: '+x.message;return}
+    document.getElementById('confirmText').textContent='Send a real STK Push to '+body.phone+' for KES '+body.amount+'?';
+    pending={method:e.method,url:document.getElementById('url').value,body:document.getElementById('body').value};
+    document.getElementById('confirmModal').classList.add('open');
+    return;
+  }
+  doSend({method:e.method,url:document.getElementById('url').value,body:document.getElementById('body').value});
+}
+async function doSend(req){
+  const key=document.getElementById('key').value.trim();
+  const resp=document.getElementById('resp');
+  resp.textContent='Sending...';
+  const headers={'X-API-Key':key};
+  const opts={method:req.method,headers};
+  if(req.method!=='GET'&&req.body){headers['Content-Type']='application/json';opts.body=req.body}
+  const t0=performance.now();
+  try{
+    const r=await fetch(req.url,opts);
+    const ms=Math.round(performance.now()-t0);
+    const text=await r.text();
+    let pretty=text;
+    try{pretty=JSON.stringify(JSON.parse(text),null,2)}catch(x){}
+    resp.innerHTML='<span class="'+(r.ok?'status':'status-err')+'">'+r.status+' '+r.statusText+'</span> · '+ms+'ms · '+new Date().toISOString()+'\n\n'+pretty.replace(/</g,'&lt;');
+  }catch(e){
+    resp.innerHTML='<span class="status-err">Network error</span>\n\n'+e.message;
+  }
+}
+render();
+</script>
+</body></html>
