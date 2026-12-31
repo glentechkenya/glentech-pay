@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Admin</title>
+<style>body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:900px;margin:24px auto;padding:0 16px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin-bottom:12px}
+input,button{padding:8px;margin:4px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3}
+button{background:#238636;color:#fff;border:none;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #30363d;padding:6px;text-align:left}
+.err{color:#f85149}.ok{color:#3fb950}</style></head>
+<body><h2>GlenTech Pay — Admin</h2>
+<div id="login" class="card"><h3>Login</h3><input id="pw" type="password" placeholder="Admin password"><button onclick="login()">Login</button><div id="lmsg"></div></div>
+<div id="panel" style="display:none">
+<div class="card"><h3>API Keys</h3><input id="kname" placeholder="Key name"><button onclick="createKey()">Create Key</button><div id="kmsg"></div><div id="keys"></div></div>
+<div class="card"><h3>Transactions</h3><div id="txs"></div></div>
+</div>
+<script>
+async function login(){
+  const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
+  const d=await r.json();
+  if(!r.ok){document.getElementById('lmsg').innerHTML='<span class="err">'+d.error+'</span>';return}
+  document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';load();
+}
+async function load(){
+  const r=await fetch('/api/admin/keys');const d=await r.json();
+  document.getElementById('keys').innerHTML='<table><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Revoked</th><th></th></tr>'+
+    (d.keys||[]).map(k=>'<tr><td>'+k.name+'</td><td>'+k.key_prefix+'</td><td>'+k.created_at+'</td><td>'+(k.revoked_at||'—')+'</td><td>'+(k.revoked_at?'':'<button onclick="revoke('+k.id+')">Revoke</button>')+'</td></tr>').join('')+'</table>';
+  const t=await fetch('/api/v1/transactions?limit=20');const td=await t.json();
+  document.getElementById('txs').innerHTML='<table><tr><th>Ref</th><th>Phone</th><th>KES</th><th>Status</th><th>Receipt</th></tr>'+
+    (td.transactions||[]).map(x=>'<tr><td>'+x.reference+'</td><td>'+x.phone+'</td><td>'+x.amount_ksh+'</td><td>'+x.status+'</td><td>'+(x.mpesa_receipt||'—')+'</td></tr>').join('')+'</table>';
+}
+async function createKey(){
+  const r=await fetch('/api/admin/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('kname').value})});
+  const d=await r.json();
+  if(!r.ok){document.getElementById('kmsg').innerHTML='<span class="err">'+d.error+'</span>';return}
+  document.getElementById('kmsg').innerHTML='<span class="ok">Key (shown once): <code>'+d.key+'</code></span>';
+  load();
+}
+async function revoke(id){
+  await fetch('/api/admin/keys/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  load();
+}
+</script></body></html>
