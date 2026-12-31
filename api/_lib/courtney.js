@@ -1,4 +1,4 @@
-const BASE = process.env.COURTNEY_BASE_URL || 'https://courtneytech.xyz/api';
+const BASE = process.env.COURTNEY_BASE_URL || 'https://pay.courtneytech.space';
 
 function headers() {
   return {
@@ -8,17 +8,11 @@ function headers() {
   };
 }
 
-function accountId() {
-  const n = Number(process.env.COURTNEY_ACCOUNT_ID);
-  if (!Number.isInteger(n) || n <= 0) throw new Error('COURTNEY_ACCOUNT_ID must be numeric payment_account_id');
-  return n;
-}
-
 async function stkPush({ phone, amount, reference, description }) {
-  const body = { payment_account_id: accountId(), phone, amount: Number(amount) };
+  const body = { phone, amount: Number(amount) };
   if (reference) body.reference = String(reference).slice(0, 12);
   if (description) body.description = String(description).slice(0, 13);
-  const res = await fetch(BASE + '/v2/stkpush', {
+  const res = await fetch(BASE + '/api/v2/b2c/stk', {
     method: 'POST',
     headers: headers(),
     body: JSON.stringify(body),
@@ -29,7 +23,7 @@ async function stkPush({ phone, amount, reference, description }) {
 }
 
 async function checkStatus(checkoutRequestId) {
-  const res = await fetch(BASE + '/v2/status', {
+  const res = await fetch(BASE + '/api/v2/b2c/stk/status', {
     method: 'POST',
     headers: headers(),
     body: JSON.stringify({ checkout_request_id: checkoutRequestId }),
