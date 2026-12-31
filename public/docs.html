@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Documentation</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar"><div class="container topbar-inner">
+  <a class="brand" href="/"><span class="brand-dot"></span>GlenTech Pay</a>
+  <nav class="nav">
+    <a href="/docs.html" class="active">Documentation</a>
+    <a href="/playground.html">Playground</a>
+    <a href="/admin.html">Admin</a>
+  </nav>
+</div></header>
+<div class="container" style="display:grid;grid-template-columns:220px 1fr;gap:24px;padding-top:24px">
+<aside>
+  <div class="card" style="position:sticky;top:72px">
+    <nav style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+      <a href="#intro">Introduction</a>
+      <a href="#auth">Authentication</a>
+      <a href="#base">Base URL</a>
+      <a href="#api-reference">API Reference</a>
+      <a href="#stkpush">POST /v1/stkpush</a>
+      <a href="#status">POST /v1/status</a>
+      <a href="#tx">GET /v1/transactions</a>
+      <a href="#errors">Errors</a>
+      <a href="#statuses">Payment statuses</a>
+    </nav>
+  </div>
+</aside>
+<main>
+  <h1 id="intro" style="font-size:24px;font-weight:600;margin-bottom:12px">Documentation</h1>
+  <p class="muted" style="margin-bottom:24px">GlenTech Pay wraps Courtney Tech's M-Pesa API with a clean, developer-friendly interface.</p>
+
+  <div class="card" id="auth"><h2>Authentication</h2>
+    <p class="muted">All API requests require an <code>X-API-Key</code> header. Create a key in the <a href="/admin.html">admin panel</a>.</p>
+    <div class="code" style="margin-top:8px">X-API-Key: gtp_xxxxxxxxxxxxxxxx</div>
+  </div>
+
+  <div class="card" id="base"><h2>Base URL</h2>
+    <div class="code">https://<em>your-project</em>.vercel.app</div>
+  </div>
+
+  <h2 id="api-reference" style="font-size:20px;font-weight:600;margin:24px 0 12px">API Reference</h2>
+
+  <div class="card" id="stkpush"><h2><span class="method method-post">POST</span> /api/v1/stkpush</h2>
+    <p class="muted">Trigger an M-Pesa STK Push on the customer's phone.</p>
+    <div class="code">curl -X POST https://your-project.vercel.app/api/v1/stkpush \
+  -H "X-API-Key: gtp_..." \
+  -H "Content-Type: application/json" \
+  -d '{"phone":"254708374149","amount":1,"reference":"TEST001"}'</div>
+    <p class="muted" style="margin-top:8px">Response: <code>{"ok":true,"reference":"TEST001","checkout_request_id":"ws_CO_..."}</code></p>
+  </div>
+
+  <div class="card" id="status"><h2><span class="method method-post">POST</span> /api/v1/status</h2>
+    <p class="muted">Poll the payment status by <code>checkout_request_id</code>.</p>
+    <div class="code">curl -X POST https://your-project.vercel.app/api/v1/status \
+  -H "X-API-Key: gtp_..." \
+  -H "Content-Type: application/json" \
+  -d '{"checkout_request_id":"ws_CO_..."}'</div>
+    <p class="muted" style="margin-top:8px">Response: <code>{"status":"completed","mpesa_receipt":"QJK...","amount_ksh":1}</code></p>
+  </div>
+
+  <div class="card" id="tx"><h2><span class="method method-get">GET</span> /api/v1/transactions</h2>
+    <p class="muted">List recent transactions.</p>
+    <div class="code">curl https://your-project.vercel.app/api/v1/transactions?limit=20 \
+  -H "X-API-Key: gtp_..."</div>
+    <p class="muted" style="margin-top:8px">Response: <code>{"transactions":[{"reference":"...","phone":"...","amount_ksh":1,"status":"completed","mpesa_receipt":"..."}]}</code></p>
+  </div>
+
+  <div class="card" id="errors"><h2>Errors</h2>
+    <p class="muted">All errors return JSON: <code>{"error":"message"}</code></p>
+    <ul style="margin:8px 0 0 18px;font-size:13px;color:var(--muted)">
+      <li><code>400</code> — missing/invalid fields</li>
+      <li><code>401</code> — missing or invalid <code>X-API-Key</code></li>
+      <li><code>409</code> — duplicate <code>reference</code></li>
+      <li><code>500</code> — Courtney or server error</li>
+    </ul>
+  </div>
+
+  <div class="card" id="statuses"><h2>Payment statuses</h2>
+    <ul style="margin:8px 0 0 18px;font-size:13px;color:var(--muted)">
+      <li><code>pending</code> — waiting for customer PIN</li>
+      <li><code>completed</code> — payment received, receipt returned</li>
+      <li><code>failed</code> — Safaricom rejected</li>
+      <li><code>cancelled</code> — customer dismissed prompt</li>
+    </ul>
+  </div>
+</main>
+</div>
+<footer class="footer">GlenTech Pay — Payment infrastructure, built for developers.</footer>
+</body></html>
