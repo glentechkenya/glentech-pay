@@ -1,39 +1,51 @@
 <!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Checkout</title>
-<style>body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:420px;margin:40px auto;padding:0 16px}
-.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:24px}
-input{width:100%;padding:10px;margin:8px 0;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3}
-button{width:100%;padding:12px;background:#238636;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer}
-.err{color:#f85149;margin-top:8px}.ok{color:#3fb950;margin-top:8px}</style></head>
-<body><div class="card"><h2>GlenTech Payment Checkpoint</h2><div id="info"></div>
-<input id="phone" placeholder="2547XXXXXXXX" inputmode="numeric">
-<button onclick="pay()">Pay with M-Pesa</button><div id="msg"></div></div>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Checkout</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar"><div class="container topbar-inner">
+  <a class="brand" href="/"><span class="brand-dot"></span>GlenTech Pay</a>
+</div></header>
+<div class="narrow" style="padding-top:32px">
+  <div class="card">
+    <h2>Payment Checkout</h2>
+    <div id="info"><div class="skeleton"></div></div>
+    <div style="margin-top:12px">
+      <label>M-Pesa phone (2547XXXXXXXX)</label>
+      <input id="phone" placeholder="2547XXXXXXXX" inputmode="numeric">
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:12px" id="paybtn" onclick="pay()">Pay with M-Pesa</button>
+    <div id="msg"></div>
+  </div>
+</div>
 <script>
-const token = new URLSearchParams(location.search).get('token');
-let checkoutId = null;
-fetch('/api/checkout/info?token=' + encodeURIComponent(token)).then(r=>r.json()).then(d=>{
-  if(d.error){document.getElementById('msg').innerHTML='<div class="err">'+d.error+'</div>';return}
+const token=new URLSearchParams(location.search).get('token');
+let polling=false;
+fetch('/api/checkout/info?token='+encodeURIComponent(token)).then(r=>r.json()).then(d=>{
+  if(d.error){document.getElementById('info').innerHTML='<div class="err">'+d.error+'</div>';document.getElementById('paybtn').disabled=true;return}
   document.getElementById('info').innerHTML='<p>Order: <b>'+d.order_ref+'</b></p><p>Amount: <b>KES '+d.amount_ksh+'</b></p>';
-  if(d.phone) document.getElementById('phone').value=d.phone;
-}).catch(()=>{});
+  if(d.phone)document.getElementById('phone').value=d.phone;
+}).catch(()=>{document.getElementById('info').innerHTML='<div class="err">Network error</div>'});
 async function pay(){
   const phone=document.getElementById('phone').value.trim();
-  const msg=document.getElementById('msg'); msg.innerHTML='';
+  const msg=document.getElementById('msg');msg.innerHTML='';
+  const btn=document.getElementById('paybtn');btn.disabled=true;btn.textContent='Preparing payment...';
   const r=await fetch('/api/checkout/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,phone})});
   const d=await r.json();
-  if(!r.ok){msg.innerHTML='<div class="err">'+d.error+'</div>';return}
-  checkoutId=d.checkout_request_id; msg.innerHTML='<div class="ok">Prompt sent. Enter PIN on your phone...</div>';
+  if(!r.ok){msg.innerHTML='<div class="err">'+d.error+'</div>';btn.disabled=false;btn.textContent='Pay with M-Pesa';return}
+  msg.innerHTML='<div class="ok">STK Push sent. Enter your M-Pesa PIN on your phone.</div>';
+  btn.textContent='Waiting for confirmation...';
   poll();
 }
 async function poll(){
+  if(polling)return;polling=true;
   for(let i=0;i<24;i++){
     await new Promise(r=>setTimeout(r,5000));
     const r=await fetch('/api/checkout/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
     const d=await r.json();
     const msg=document.getElementById('msg');
-    if(d.status==='completed'){msg.innerHTML='<div class="ok">Payment confirmed. Receipt: '+(d.mpesa_receipt||'—')+'</div>';return}
-    if(d.status==='failed'||d.status==='cancelled'){msg.innerHTML='<div class="err">'+d.status+': '+(d.result_desc||'')+'</div>';return}
+    if(d.status==='completed'){msg.innerHTML='<div class="ok">Payment completed. Receipt: '+(d.mpesa_receipt||'—')+'</div>';polling=false;return}
+    if(d.status==='failed'||d.status==='cancelled'){msg.innerHTML='<div class="err">'+d.status+': '+(d.result_desc||'')+'</div>';polling=false;return}
   }
-  document.getElementById('msg').innerHTML='<div class="err">Timed out. Check your phone or try again.</div>';
+  document.getElementById('msg').innerHTML='<div class="err">Timed out. Check your phone or try again.</div>';polling=false;
 }
-</script></body></html>
+</script>
+</body></html>
