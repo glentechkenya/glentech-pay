@@ -1,7 +1,42 @@
 <!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay</title>
-<style>body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:600px;margin:80px auto;padding:0 16px;text-align:center}
-a{color:#58a6ff}</style></head>
-<body><h1>GlenTech Payment Checkpoint System</h1>
-<p>API is live. Admin panel: <a href="/admin.html">/admin.html</a></p>
-<p>Checkout pages are created per order via <code>/api/checkout/create</code>.</p></body></html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlenTech Pay — Payments made programmable</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar"><div class="container topbar-inner">
+  <a class="brand" href="/"><span class="brand-dot"></span>GlenTech Pay</a>
+  <nav class="nav">
+    <a href="/" class="active">Overview</a>
+    <a href="/docs.html">Documentation</a>
+    <a href="/docs.html#api-reference">API Reference</a>
+    <a href="/playground.html">Playground</a>
+    <a href="/admin.html">Admin</a>
+  </nav>
+</div></header>
+<section class="hero">
+  <h1>Payments made programmable.</h1>
+  <p>Integrate M-Pesa payments into your applications using a simple, developer-friendly API.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/docs.html">Explore documentation</a>
+    <a class="btn" href="/playground.html">Open developer console</a>
+  </div>
+</section>
+<div class="container">
+  <h2 style="font-size:20px;font-weight:600;text-align:center;margin:40px 0 16px">Built for developers</h2>
+  <div class="features">
+    <div class="feature"><h3>M-Pesa STK Push</h3><p>Trigger a payment prompt on the customer's phone with one API call.</p></div>
+    <div class="feature"><h3>API key management</h3><p>Create, view and revoke keys from the admin dashboard.</p></div>
+    <div class="feature"><h3>Transaction tracking</h3><p>List every payment with status, receipt and timestamp.</p></div>
+    <div class="feature"><h3>Payment verification</h3><p>Confirm completion by polling the status endpoint.</p></div>
+    <div class="feature"><h3>Webhook integration</h3><p>Receive signed notifications when payments complete.</p></div>
+    <div class="feature"><h3>Developer testing console</h3><p>Send real API requests from the browser and inspect responses.</p></div>
+  </div>
+  <h2 style="font-size:20px;font-weight:600;text-align:center;margin:48px 0 16px">How it works</h2>
+  <div class="card">
+    <div class="code">curl -X POST https://your-project.vercel.app/api/v1/stkpush \
+  -H "X-API-Key: gtp_..." \
+  -H "Content-Type: application/json" \
+  -d '{"phone":"254708374149","amount":1,"reference":"TEST001"}'</div>
+    <p class="muted" style="margin-top:12px">Send the request. The response gives a <code>checkout_request_id</code>. Poll <code>/api/v1/status</code> until it returns <code>completed</code>.</p>
+  </div>
+</div>
+<footer class="footer">GlenTech Pay — Payment infrastructure, built for developers.</footer>
+</body></html>
